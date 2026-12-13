@@ -23,11 +23,24 @@
    - `src/speech/` — озвучування;
    - `src/table_plot/` — таблиця і графік.
 
+## Швидкий старт (без приладу)
+
+```bash
+pip install -r requirements.txt
+python -m src.emulator.fake_meter --file demo.bin -n 20   # емулятор пише 20 вимірів
+python -m src.acquisition.read_meter --file demo.bin      # програма їх читає
+python -m unittest discover -s tests -t .                 # тести
+```
+
+З приладом: `python -m src.acquisition.read_meter --port COM3 --raw` (номер порту видно в «Диспетчері пристроїв»).
+План робіт: [docs/ПЛАН.md](docs/ПЛАН.md).
+
 ## Структура
 
 ```
 src/
-  acquisition/   отримання даних з приладу
+  acquisition/   отримання даних з приладу (протокол FS9922)
+  emulator/      емулятор приладу для розробки без заліза
   speech/        озвучування
   table_plot/    таблиця і графік
 docs/            документація
