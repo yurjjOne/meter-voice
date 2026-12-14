@@ -1,0 +1,85 @@
+name: Збірка meter-voice.exe
+
+# Запуск: вручну (Actions → «Збірка meter-voice.exe» → Run workflow)
+# або тегом версії: git tag v0.1.0 && git push origin v0.1.0 — тоді архів
+# автоматично з'явиться в Releases.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      # Python 3.8 — остання версія з підтримкою Windows 7.
+      # 32-бітний, щоб exe працював і на 32-, і на 64-бітній Windows.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.8"
+          architecture: x86
+
+      - name: Залежності
+        run: |
+          python -m pip install --upgrade "pip<24.1"
+          pip install pyserial pyttsx3==2.90 pywin32==306 openpyxl pyinstaller==5.13.2
+
+      - name: Тести
+        run: python -m unittest discover -s tests -t . -v
+
+      - name: Збірка exe
+        run: pyinstaller --noconfirm --windowed --name meter-voice --hidden-import pyttsx3.drivers.sapi5 --hidden-import win32com.client run_meter_voice.py
+
+      - name: Налаштування та документація
+        shell: pwsh
+        run: |
+          $out = "dist/meter-voice"
+          Copy-Item meter-voice.ini $out/
+          Copy-Item docs/ІНСТРУКЦІЯ.md $out/ІНСТРУКЦІЯ.md
+          New-Item -ItemType Directory -Force "$out/lib" | Out-Null
+
+      # Бібліотека для озвучування через NVDA. Якщо сайт недоступний,
+      # збірка продовжиться: програма тоді говоритиме голосом Windows.
+      - name: NVDA Controller Client
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Invoke-WebRequest "https://www.nvaccess.org/files/nvda/releases/2023.3/nvda_2023.3_controllerClient.zip" -OutFile cc.zip
+          Expand-Archive cc.zip cc
+          $dll = Get-ChildItem cc -Recurse -Filter nvdaControllerClient*.dll | Where-Object { $_.FullName -match 'x86' } | Select-Object -First 1
+          if (-not $dll) { $dll = Get-ChildItem cc -Recurse -Filter nvdaControllerClient32.dll | Select-Object -First 1 }
+          Copy-Item $dll.FullName dist/meter-voice/lib/
+          Get-ChildItem dist/meter-voice/lib
+
+      - name: Перевірка exe з емулятором
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/meter-voice/meter-voice.exe -ArgumentList "--port","emu","--speaker","console" -PassThru
+          Start-Sleep -Seconds 8
+          if ($p.HasExited) { throw "meter-voice.exe завершився з кодом $($p.ExitCode)" }
+          Stop-Process -Id $p.Id
+          Write-Host "exe запустився і працює"
+
+      - name: Архів
+        shell: pwsh
+        run: Compress-Archive -Path dist/meter-voice -DestinationPath meter-voice-windows.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meter-voice-windows
+          path: meter-voice-windows.zip
+
+      - name: Реліз
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          gh release create $env:GITHUB_REF_NAME meter-voice-windows.zip `
+            --title "meter-voice $env:GITHUB_REF_NAME" `
+            --notes "Програма для Windows 7 і новіших. Розпакуйте архів і запустіть meter-voice.exe. Інструкція — ІНСТРУКЦІЯ.md в архіві. Перевірка без приладу: meter-voice.exe --port emu"
