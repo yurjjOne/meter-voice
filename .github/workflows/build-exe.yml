@@ -1,10 +1,15 @@
 name: Збірка meter-voice.exe
 
-# Запуск: вручну (Actions → «Збірка meter-voice.exe» → Run workflow)
-# або тегом версії: git tag v0.1.0 && git push origin v0.1.0 — тоді архів
-# автоматично з'явиться в Releases.
+# Запуск: вручну (Actions → «Збірка meter-voice.exe» → Run workflow).
+# Якщо в полі «version» вписати, наприклад, v0.2.0 — архів з'явиться в Releases.
+# Або тегом версії: git tag v0.2.0 && git push origin v0.2.0.
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Версія для релізу, напр. v0.2.0 (порожньо = лише пробна збірка)"
+        required: false
+        default: ""
   push:
     tags: ["v*"]
 
@@ -75,11 +80,13 @@ jobs:
           path: meter-voice-windows.zip
 
       - name: Реліз
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.version != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version || github.ref_name }}
         shell: pwsh
         run: |
-          gh release create $env:GITHUB_REF_NAME meter-voice-windows.zip `
-            --title "meter-voice $env:GITHUB_REF_NAME" `
+          gh release create $env:VERSION meter-voice-windows.zip `
+            --target $env:GITHUB_SHA `
+            --title "meter-voice $env:VERSION" `
             --notes "Програма для Windows 7 і новіших. Розпакуйте архів і запустіть meter-voice.exe. Інструкція — ІНСТРУКЦІЯ.md в архіві. Перевірка без приладу: meter-voice.exe --port emu"
