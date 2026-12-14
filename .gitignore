@@ -1,22 +1,8 @@
-# Python
 __pycache__/
-*.py[cod]
-*.pyo
-*.egg-info/
+*.pyc
+.venv/
+.DS_Store
+vymiry/
 build/
 dist/
-.pytest_cache/
-
-# Віртуальне оточення
-.venv/
-venv/
-env/
-
-# Секрети
-.env
-
-# ОС / IDE
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
+*.spec
