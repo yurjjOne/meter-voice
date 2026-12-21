@@ -47,5 +47,22 @@ class TestSession(unittest.TestCase):
         self.assertEqual(r.mode, "DC")
 
 
+
+class TestDisconnect(unittest.TestCase):
+    def test_end_of_stream_reports_error(self):
+        import time
+        tmp = tempfile.mkdtemp()
+        raw = os.path.join(tmp, "short.bin")
+        with open(raw, "wb") as f:
+            f.write(build_packet(1.0, "volt", decimals=1))
+        s = MeterSession(FileMeterSource(raw), ConsoleSpeaker(stream=io.StringIO()), out_dir=tmp)
+        s.start()
+        s._thread.join(2)
+        got = []
+        s.poll(lambda r, said: got.append(r))
+        self.assertEqual(got[-1], None)
+        self.assertTrue(s.error)
+        s.stop()
+
 if __name__ == "__main__":
     unittest.main()

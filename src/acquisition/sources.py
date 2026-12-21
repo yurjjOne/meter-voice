@@ -37,6 +37,10 @@ class MeterSource(ABC):
     def close(self) -> None:
         self._stop.set()
 
+    @property
+    def stopped(self) -> bool:
+        return self._stop.is_set()
+
     def __enter__(self):
         self.open()
         return self

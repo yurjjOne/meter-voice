@@ -44,6 +44,11 @@ class MeterSession:
         except Exception as e:  # прилад від'єднали тощо
             self.error = str(e)
             self.queue.put(None)
+            return
+        if not self.source.stopped:
+            # потік скінчився сам: кабель витягнули або порт закрився
+            self.error = "дані більше не надходять"
+            self.queue.put(None)
 
     def stop(self) -> None:
         self.source.close()
