@@ -20,7 +20,7 @@ class TestSession(unittest.TestCase):
                 f.write(build_packet(v, "celsius", decimals=1))
         spk = ConsoleSpeaker(stream=io.StringIO())
         s = MeterSession(FileMeterSource(raw), spk, lang="sk",
-                         policy=SpeechPolicy("change", min_gap=0), out_dir=tmp)
+                         policy=SpeechPolicy("change", min_gap=0), out_dir=tmp, out_format="csv")
         s.source.open()
         path = s.toggle_recording()
         said = [s.handle(r) for r in s.source.readings()]
@@ -28,9 +28,10 @@ class TestSession(unittest.TestCase):
         self.assertEqual([x for x in said if x], ["21 stupňov Celzia", "21,5 stupňa Celzia"])
         with open(path, encoding="utf-8-sig") as f:
             rows = list(csv.reader(f, delimiter=";"))
-        self.assertEqual(rows[0][:3], ["Час", "Значення", "Одиниця"])
+        self.assertEqual(rows[0], ["№ виміру", "Дата", "Час", "Час від початку, с", "Температура, °C", "Примітка"])
         self.assertEqual(len(rows), 5)
-        self.assertEqual(rows[3][1:3], ["21,5", "°C"])
+        self.assertEqual(rows[3][0], "3")
+        self.assertEqual(rows[3][4], "21,5")
 
     def test_make_source(self):
         self.assertIsInstance(make_source("emu:volt"), EmulatedMeterSource)
