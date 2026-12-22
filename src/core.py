@@ -15,7 +15,7 @@ from src.table_plot.recorders import Recorder, new_recorder
 class MeterSession:
     def __init__(self, source: MeterSource, speaker: Speaker, lang: str = "sk",
                  policy: Optional[SpeechPolicy] = None, out_dir: str = "vymiry",
-                 out_format: str = "csv", with_mode: bool = False) -> None:
+                 out_format: str = "xlsx", with_mode: bool = False) -> None:
         self.source = source
         self.speaker = speaker
         self.lang = lang
@@ -43,6 +43,11 @@ class MeterSession:
                 self.queue.put(r)
         except Exception as e:  # прилад від'єднали тощо
             self.error = str(e)
+            self.queue.put(None)
+            return
+        if not self.source.stopped:
+            # потік скінчився сам: кабель витягнули або порт закрився
+            self.error = "дані більше не надходять"
             self.queue.put(None)
 
     def stop(self) -> None:

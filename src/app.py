@@ -55,7 +55,7 @@ def load_config(path: str) -> dict:
         "speech_mode": s.get("speech_mode", "change"),
         "interval": float(s.get("interval", "5")),
         "speaker": s.get("speaker", "auto"),
-        "format": s.get("format", "csv"),
+        "format": s.get("format", "xlsx"),
         "out_dir": s.get("out_dir", "vymiry"),
         "with_mode": s.get("with_mode", "no") in ("yes", "true", "1"),
     }
